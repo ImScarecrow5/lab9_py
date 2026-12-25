@@ -1,4 +1,3 @@
-
 import tkinter as tk
 from tkinter import messagebox, filedialog
 import math
@@ -51,7 +50,7 @@ functions = {
 
 def newton_method(f, df, ddf, x, eps):
     for i in range(1000):
-        if abs(ddf(x)) < 1e-12:
+        if ddf(x) == 0:
             raise ValueError("Вторая производная равна нулю.")
 
         x_new = x - df(x) / ddf(x)
@@ -61,10 +60,10 @@ def newton_method(f, df, ddf, x, eps):
 
         x = x_new
 
-    raise ValueError("Не удалось найти минимум.")
+    raise ValueError("Метод Ньютона не сошёлся.")
 
 
-def fibonacci_method(f, a, b, n, eps):
+def fibonacci_method(func, a, b, n, eps):
     fib = [1, 1]
 
     for i in range(2, n + 1):
@@ -73,11 +72,11 @@ def fibonacci_method(f, a, b, n, eps):
     x1, x3 = a, b
 
     x2 = x1 + fib[n - 1] / fib[n] * (x3 - x1) + (-1)**n * eps / fib[n]
-    f2 = f(x2)
+    f2 = func(x2)
 
     for i in range(n):
         x4 = x1 - x2 + x3
-        f4 = f(x4)
+        f4 = func(x4)
 
         if f4 == f2:
             x1, x3 = min(x2, x4), max(x2, x4)
@@ -314,22 +313,16 @@ def calculate():
     parameter = data["parameter"]
     eps = data["eps"]
 
-    try:
-        if method_var.get() == "Ньютона":
-            x = newton_method(f, df, ddf, parameter, eps)
-        else:
-            x = fibonacci_method(f, a, b, parameter, eps)
+    if method_var.get() == "Ньютона":
+        x = newton_method(f, df, ddf, parameter, eps)
+    else:
+        x = fibonacci_method(f, a, b, parameter, eps)
 
-        y = f(x)
-        result = (x, y)
+    y = f(x)
+    result = (x, y)
 
-        result_label.config(
-            text=f"Минимум: x = {x:.8f}\nf(x) = {y:.8f}"
-        )
+    result_label.config(text=f"Минимум: x = {x:.8f}\nf(x) = {y:.8f}")
 
-    except (ValueError, OverflowError, ZeroDivisionError) as error:
-        result = None
-        messagebox.showerror("Ошибка", str(error))
 
 
 def show_graph():
@@ -401,29 +394,36 @@ def show_about():
     )
 
 
+
+
 data = default_data()
 
-tk.Label(root, text="Выбор функции").pack(pady=8)
+menubar = tk.Menu(root)
 
-frame = tk.Frame(root)
-frame.pack()
-
+function_menu = tk.Menu(menubar, tearoff=0)
 for number in ("2", "3", "6"):
-    make_button(
-        frame, f"Функция {number}",
-        lambda n=number: select_function(n), 12
+    function_menu.add_radiobutton(
+        label=f"Функция {number}",
+        variable=function_var,
+        value=number,
+        command=lambda n=number: select_function(n)
     )
+menubar.add_cascade(label="Функция", menu=function_menu)
+
+method_menu = tk.Menu(menubar, tearoff=0)
+for method in ("Ньютона", "Фибоначчи"):
+    method_menu.add_radiobutton(
+        label=method,
+        variable=method_var,
+        value=method,
+        command=lambda m=method: select_method(m)
+    )
+menubar.add_cascade(label="Метод", menu=method_menu)
+
+root.config(menu=menubar)
 
 formula_label = tk.Label(root)
 formula_label.pack(pady=5)
-
-tk.Label(root, text="Выбор метода").pack(pady=5)
-
-frame = tk.Frame(root)
-frame.pack()
-
-make_button(frame, "Метод Ньютона", lambda: select_method("Ньютона"))
-make_button(frame, "Метод Фибоначчи", lambda: select_method("Фибоначчи"))
 
 info_label = tk.Label(root)
 info_label.pack(pady=8)
